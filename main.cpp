@@ -10,9 +10,8 @@
 int main() {
 
     // ===== НАСТРОЙКИ =====
-    std::string host = "http://www.slovyanka.kiev.ua/";  // можно заменить на "localhost"
+    std::string host = "0.0.0.0";  // можно заменить на "localhost"
     std::string port = "8080";     // порт строкой
-    // =====================
     struct addrinfo hints{}, *res;
 
     hints.ai_family = AF_INET;        // IPv4
@@ -41,16 +40,36 @@ int main() {
 
     int client_fd = accept(server_fd, nullptr, nullptr);
 
-    std::ofstream file("received.html");
+        char buffer[4096];
+    std::string response;
+    int bytes_received;
 
-    char buffer[BUFFER_SIZE];
-    ssize_t bytes;
-
-    while ((bytes = recv(client_fd, buffer, BUFFER_SIZE, 0)) > 0) {
-        file.write(buffer, bytes);
+    while ((bytes_received = recv(sockfd, buffer, sizeof(buffer) - 1, 0)) > 0) {
+        buffer[bytes_received] = '\0';
+        response += buffer;
     }
+    std::string request =
+        "POST / HTTP/1.1\r\n"
+        "Host:"+ host +"\r\n"
+        "Connection: close\r\n\r\n
+        
+        
+        <!DOCTYPE html>
+        <html lang='en'>
+        <head>
+            <meta charset='UTF-8'>
+            <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+            <title>Page Title</title>
+        </head>
+        <body>
+            <!-- All visible content goes here -->
+            <h1>My First Heading</h1>
+            <p>My first paragraph.</p>
+        </body>
+        </html>
+        ";
 
-    std::cout << "HTML received and saved.\n";
+    send(sockfd, request.c_str(), (int)request.length(), 0);
 
     file.close();
 
